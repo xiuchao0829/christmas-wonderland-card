@@ -1,0 +1,8 @@
+确定版效果图
+视觉验收
+*.jpg
+*.jpeg
+*.png
+!public/postcards/*.jpg
+.local-wishes
+.DS_Store

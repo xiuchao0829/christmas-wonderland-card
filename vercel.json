@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/w/(.*)", "destination": "/index.html" },
+    { "source": "/j/(.*)", "destination": "/index.html" },
+    { "source": "/((?!api/|assets/|favicon).*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+.vercel
+.local-wishes
+.DS_Store
+*.local
+.env*
+/*.jpg
+/*.jpeg
+/*.png
+确定版效果图
+视觉验收
+design-qa.md
