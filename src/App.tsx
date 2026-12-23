@@ -371,9 +371,7 @@ export const App: React.FC = () => {
                   >
                     <Gift size={17} />
                     <span>
-                      {activeJourney
-                        ? `给 ${activeJourney.sender} 回寄一张贺卡`
-                        : '制作贺卡送好友'}
+                      {activeJourney ? '我也做一张贺卡' : '制作贺卡送好友'}
                     </span>
                   </button>
 
