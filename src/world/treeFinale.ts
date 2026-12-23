@@ -130,10 +130,12 @@ export class TreeFinale {
     this.pixelHeightRef = height;
     this.clockRef = clock;
     this.group.add(this.aura, this.sparks);
-    this.group.visible = false;
+    // Keep group visible from startup so WebGL compiles shaders & uploads buffers ahead of time
+    // (all particles & aura are culled/invisible while time < -0.08, zero visual cost and zero stall at tree arrival!)
+    this.group.visible = !this.reduced;
     scene.add(this.group);
 
-    // Defer fireworks particle sampling until after the first 3D frame renders
+    // Defer fireworks particle sampling until after the first 3D frame renders, then pre-warm GPU
     this.fireworksTimer = window.setTimeout(() => {
       this.ensureFireworks();
     }, 900);
@@ -171,7 +173,7 @@ export class TreeFinale {
     this.active = false;
     this.time.value = -LANDING;
     this.light.value = 0;
-    this.group.visible = false;
+    this.group.visible = !this.reduced;
   }
 
   advance(dt: number) {
@@ -179,7 +181,7 @@ export class TreeFinale {
     const previous = this.time.value;
     this.time.value = previous + dt * (this.reduced ? 2 : 1.4);
     this.light.value = smooth(this.time.value, -.04, 1.96);
-    this.group.visible = this.time.value > -.08;
+    this.group.visible = !this.reduced || this.time.value > -.08;
     this.sparks.visible = !this.reduced;
     if (this.fireworks) this.fireworks.group.visible = !this.reduced;
     return previous < 0 && this.time.value >= 0;
@@ -192,7 +194,7 @@ export class TreeFinale {
   sample(target: THREE.Vector3) {
     const t = this.time.value;
     if (this.reduced) return target.copy(this.start).lerp(crown, smooth(t, -.38,0));
-    return this.flight.getPointAt(smooth(t,-LANDING+.13,0), target);
+    return this.flight.getPointAt(smooth(t, -LANDING, 0), target);
   }
 
   dispose() {
