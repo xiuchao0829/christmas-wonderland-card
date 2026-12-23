@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, Copy, ImagePlus, Plus, Sparkles, X } from 'lucide-react';
+import { Check, Copy, ImagePlus, Plus, Send, Sparkles, X } from 'lucide-react';
 import type {
   JourneyCardDraft,
   JourneyWorld,
@@ -86,6 +86,7 @@ export const JourneyCreatorModal: React.FC<JourneyCreatorModalProps> = ({
     shareUrl: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [wechatGuideOpen, setWechatGuideOpen] = useState(false);
 
   const singleFileRef = useRef<HTMLInputElement | null>(null);
   const batchFileRef = useRef<HTMLInputElement | null>(null);
@@ -201,9 +202,44 @@ export const JourneyCreatorModal: React.FC<JourneyCreatorModalProps> = ({
     }
   };
 
+  const handleDirectShare = async () => {
+    if (!createdResult) return;
+    const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+    const shareTitle = `${createdResult.journey.sender} 给你寄来了一张 3D 圣诞雪国贺卡`;
+    const shareText = `雪国小路上藏着为你留下的 ${createdResult.journey.cards.length} 张拍立得明信片，点开拆信吧✨`;
+
+    if (isWeChat) {
+      // Switch current URL to the created card so WeChat's top-right "..." forwards this exact card
+      try {
+        const u = new URL(createdResult.shareUrl);
+        window.history.replaceState(null, '', `${u.pathname}${u.search}`);
+      } catch {
+        // Ignore history restrictions
+      }
+      setWechatGuideOpen(true);
+      return;
+    }
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: createdResult.shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed -> fallback to copy
+      }
+    }
+
+    await handleCopy();
+  };
+
   const handleClose = () => {
     setCreatedResult(null);
     setCopied(false);
+    setWechatGuideOpen(false);
     setError(null);
     onClose();
   };
@@ -251,13 +287,24 @@ export const JourneyCreatorModal: React.FC<JourneyCreatorModalProps> = ({
                 value={createdResult.shareUrl}
                 onFocus={(e) => e.target.select()}
               />
+            </div>
+
+            <div className="simple-share-actions">
               <button
                 type="button"
-                className="submit-wish-btn simple-copy-btn"
+                className="simple-copy-outline-btn"
                 onClick={handleCopy}
               >
                 {copied ? <Check size={15} /> : <Copy size={15} />}
-                <span>{copied ? '已复制' : '复制链接'}</span>
+                <span>{copied ? '已复制链接' : '复制分享链接'}</span>
+              </button>
+              <button
+                type="button"
+                className="submit-wish-btn simple-direct-share-btn"
+                onClick={handleDirectShare}
+              >
+                <Send size={15} />
+                <span>直接分享给好友</span>
               </button>
             </div>
 
@@ -389,6 +436,21 @@ export const JourneyCreatorModal: React.FC<JourneyCreatorModalProps> = ({
           </form>
         )}
       </div>
+
+      {/* WeChat Top-Right Share Guide Overlay */}
+      {wechatGuideOpen && (
+        <div
+          className="wechat-share-guide"
+          onClick={() => setWechatGuideOpen(false)}
+        >
+          <div className="wechat-guide-arrow">↗</div>
+          <div className="wechat-guide-card">
+            <strong>点击右上角「···」</strong>
+            <span>选择「发送给朋友」即可直接分享这张专属圣诞贺卡</span>
+            <small>轻触任意处关闭</small>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

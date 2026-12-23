@@ -1806,3 +1806,95 @@ body,
     font-weight: 600;
   }
 }
+
+
+/* Share Done Two-Button Row & WeChat Top-Right Guide */
+.simple-share-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.simple-copy-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #e6a8ba;
+  background: #fff8fa;
+  color: #b84d6c;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.simple-direct-share-btn {
+  margin-top: 0;
+  padding: 11px 14px;
+  font-size: 13.5px;
+}
+
+.wechat-share-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 12, 28, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: max(18px, env(safe-area-inset-top)) 22px 0;
+  color: #fff;
+}
+
+.wechat-guide-arrow {
+  font-size: 44px;
+  line-height: 1;
+  color: #ffe299;
+  margin-right: 6px;
+  animation: wechat-arrow-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes wechat-arrow-bounce {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(5px, -6px);
+  }
+}
+
+.wechat-guide-card {
+  margin-top: 10px;
+  max-width: 260px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 250, 245, 0.96);
+  color: #4a3540;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.wechat-guide-card strong {
+  font-size: 15px;
+  color: #c94c6e;
+}
+
+.wechat-guide-card span {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #5c4651;
+}
+
+.wechat-guide-card small {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #9b808c;
+}
