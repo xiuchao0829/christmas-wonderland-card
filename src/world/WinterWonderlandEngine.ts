@@ -1003,14 +1003,14 @@ export class WinterWonderlandEngine {
       // If user scrolls strongly backward while zoomed out at front, allow backing onto the walk trail,
       // otherwise wheel smoothly zooms in/out around the 15.5m Wishing Tree!
       this.targetOrbitRadius = THREE.MathUtils.clamp(
-        this.targetOrbitRadius + e.deltaY * 0.01,
+        this.targetOrbitRadius + e.deltaY * 0.006,
         10.5,
         25
       );
       return;
     }
 
-    const delta = THREE.MathUtils.clamp(e.deltaY, -120, 120) * 0.00028;
+    const delta = THREE.MathUtils.clamp(e.deltaY, -90, 90) * 0.00011;
     this.applyWalkScrollDelta(delta);
   };
 
