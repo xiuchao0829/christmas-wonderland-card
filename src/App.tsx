@@ -18,8 +18,9 @@ import {
   type EngineTelemetry,
 } from './world/WinterWonderlandEngine';
 import { ACT_MOODS } from './world/splinePath';
+import { DEFAULT_WISHES } from './data/defaultWishes';
 import { loadInitialWishes } from './services/wishService';
-import { loadJourneyFromUrl } from './services/journeyService';
+import { extractJourneyIdFromUrl, loadJourneyFromUrl } from './services/journeyService';
 import type { JourneyWorld, WishCard } from './types/wish';
 import { PolaroidModal } from './components/PolaroidModal';
 import { WishComposerModal } from './components/WishComposerModal';
@@ -30,13 +31,13 @@ export const App: React.FC = () => {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WinterWonderlandEngine | null>(null);
 
-  const [wishes, setWishes] = useState<WishCard[]>([]);
+  const [wishes, setWishes] = useState<WishCard[]>(DEFAULT_WISHES);
   const [sharedWish, setSharedWish] = useState<WishCard | null>(null);
   const [activeJourney, setActiveJourney] = useState<JourneyWorld | null>(null);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [journeyCreatorOpen, setJourneyCreatorOpen] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(true);
 
   const [telemetry, setTelemetry] = useState<EngineTelemetry>({
     u: 0.008,
@@ -66,21 +67,27 @@ export const App: React.FC = () => {
   const [muted, setMuted] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
 
-  // Load initial community + shared link wishes + custom journey world
+  // Load custom journey or community wishes asynchronously without blocking 3D scene startup
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadInitialWishes(), loadJourneyFromUrl()]).then(
-      ([{ wishes: loaded, sharedWish: target }, journey]) => {
+    const hasJourneyId = !!extractJourneyIdFromUrl();
+
+    if (hasJourneyId) {
+      loadJourneyFromUrl().then((journey) => {
+        if (cancelled || !journey) return;
+        setActiveJourney(journey);
+        setEnvelopeOpen(true);
+        engineRef.current?.setJourneyCards(journey.cards);
+      });
+    } else {
+      loadInitialWishes().then(({ wishes: loaded, sharedWish: target }) => {
         if (cancelled) return;
         setWishes(loaded);
         setSharedWish(target);
-        setActiveJourney(journey);
-        if (journey) {
-          setEnvelopeOpen(true);
-        }
-        setReady(true);
-      }
-    );
+        engineRef.current?.updateWishes(loaded, target?.id ?? null);
+      });
+    }
+
     return () => {
       cancelled = true;
     };

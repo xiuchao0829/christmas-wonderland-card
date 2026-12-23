@@ -1230,17 +1230,18 @@ export class WinterWonderlandEngine {
 
     // 2. Smooth Damped Travel Progress (`u`) & Walk <-> Plaza 360° Mode Transition
     const prevU = this.u;
-    if (this.mode === 'walk' && this.targetU > .905 && this.u > .88) {
-      this.targetU = Math.max(this.targetU, .992);
+    // Trigger smooth auto-arrival as soon as the traveler reaches the giant tree clearing (no stall!)
+    if (this.mode === 'walk' && this.targetU > .855 && this.u > .835) {
+      this.targetU = Math.max(this.targetU, .995);
     }
-    this.u = THREE.MathUtils.lerp(this.u, this.targetU, 1 - Math.exp(-dt * 6.8));
+    this.u = THREE.MathUtils.lerp(this.u, this.targetU, 1 - Math.exp(-dt * 7.5));
     this.uVelocity = Math.abs(this.u - prevU) / Math.max(0.001, dt);
 
     if (this.uVelocity > 0.015 && this.mode === 'walk') {
       musicBoxAudio.playTravelShimmer(this.uVelocity * 6.5);
     }
 
-    if (this.u >= 0.968 && this.mode === 'walk') {
+    if (this.u >= 0.915 && this.mode === 'walk') {
       this.mode = 'plaza';
       this.guidingStarPos.copy(TREE_CENTER).add(new THREE.Vector3(0,1.72,11.2));
       this.resetGuideMotion();
@@ -1381,19 +1382,26 @@ export class WinterWonderlandEngine {
     );
 
     const treeBaseY = getGroundHeight(TREE_CENTER.x, TREE_CENTER.z);
-    const anticipation = THREE.MathUtils.smoothstep(this.u, .82, .968) * (1 - finale.ascension);
-    const plazaPivot = new THREE.Vector3(TREE_CENTER.x, treeBaseY + 7.65 - anticipation * 1.02, TREE_CENTER.z);
+    const anticipation = THREE.MathUtils.smoothstep(this.u, .82, .915) * (1 - finale.ascension);
+    // Gently pull the camera back and lift gaze slightly after the tree lights up to frame the fireworks
+    const fireworkPullBack = finale.light.value * 3.4;
+    const effectiveRadius = this.orbitRadius + fireworkPullBack;
+    const plazaPivot = new THREE.Vector3(
+      TREE_CENTER.x,
+      treeBaseY + 7.65 + finale.light.value * 0.65 - anticipation * 1.02,
+      TREE_CENTER.z
+    );
     const sinPhi = Math.sin(this.orbitPhi);
     const plazaCamPos = new THREE.Vector3(
-      TREE_CENTER.x + this.orbitRadius * sinPhi * Math.sin(this.orbitTheta),
+      TREE_CENTER.x + effectiveRadius * sinPhi * Math.sin(this.orbitTheta),
       Math.max(
         getGroundHeight(
-          TREE_CENTER.x + this.orbitRadius * sinPhi * Math.sin(this.orbitTheta),
-          TREE_CENTER.z + this.orbitRadius * sinPhi * Math.cos(this.orbitTheta)
+          TREE_CENTER.x + effectiveRadius * sinPhi * Math.sin(this.orbitTheta),
+          TREE_CENTER.z + effectiveRadius * sinPhi * Math.cos(this.orbitTheta)
         ) + 1.15,
-        plazaPivot.y + this.orbitRadius * Math.cos(this.orbitPhi) - 3.6
+        plazaPivot.y + effectiveRadius * Math.cos(this.orbitPhi) - 3.6
       ),
-      TREE_CENTER.z + this.orbitRadius * sinPhi * Math.cos(this.orbitTheta)
+      TREE_CENTER.z + effectiveRadius * sinPhi * Math.cos(this.orbitTheta)
     );
 
     // Lift the camera into the front orbit on approach. The spline itself
