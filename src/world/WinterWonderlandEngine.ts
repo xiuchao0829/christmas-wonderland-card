@@ -259,7 +259,8 @@ export class WinterWonderlandEngine {
 
     this.sunLight = new THREE.DirectionalLight(initMood.sunColor.getHex(), initMood.sunIntensity);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    const isMobile = Math.min(width, height) < 768;
+    this.sunLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
     this.sunLight.shadow.camera.near = 1.0;
     this.sunLight.shadow.camera.far = 68;
     const dShadow = 16;
@@ -323,9 +324,11 @@ export class WinterWonderlandEngine {
 
   private computeOptimalDpr(w: number, h: number): number {
     const raw = window.devicePixelRatio || 1;
-    const maxPixels = 2_250_000;
+    const isMobile = Math.min(w, h) < 768;
+    const maxPixels = isMobile ? 1_050_000 : 2_250_000;
+    const maxDpr = isMobile ? 1.5 : 2;
     const capByPixels = Math.sqrt(maxPixels / Math.max(1, w * h));
-    return Math.min(raw, 2, Math.max(1, capByPixels));
+    return Math.min(raw, maxDpr, Math.max(1, capByPixels));
   }
 
   private computeResponsiveFov(aspect: number): number {

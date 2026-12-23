@@ -19,7 +19,10 @@ export class TreeFinale {
   private readonly reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly sparks: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly aura: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private readonly fireworks: TreeFireworks;
+  private fireworks: TreeFireworks | null = null;
+  private readonly pixelHeightRef: { value: number };
+  private readonly clockRef: { value: number };
+  private fireworksTimer: number | null = null;
   active = false;
   get running() { return this.active && this.time.value < FINALE_LENGTH - LANDING; }
   get flash() { return Math.exp(-Math.pow((this.time.value - .14) * 4.5, 2)); }
@@ -124,13 +127,31 @@ export class TreeFinale {
     this.sparks.position.y = base;
     this.sparks.frustumCulled = false;
     this.sparks.renderOrder = 7;
-    this.fireworks = new TreeFireworks(this.time, height, clock);
-    this.group.add(this.aura, this.sparks, this.fireworks.group);
+    this.pixelHeightRef = height;
+    this.clockRef = clock;
+    this.group.add(this.aura, this.sparks);
     this.group.visible = false;
     scene.add(this.group);
+
+    // Defer fireworks particle sampling until after the first 3D frame renders
+    this.fireworksTimer = window.setTimeout(() => {
+      this.ensureFireworks();
+    }, 900);
+  }
+
+  private ensureFireworks() {
+    if (this.fireworks) return;
+    if (this.fireworksTimer !== null) {
+      window.clearTimeout(this.fireworksTimer);
+      this.fireworksTimer = null;
+    }
+    this.fireworks = new TreeFireworks(this.time, this.pixelHeightRef, this.clockRef);
+    this.fireworks.group.visible = !this.reduced;
+    this.group.add(this.fireworks.group);
   }
 
   begin(star: THREE.Vector3) {
+    this.ensureFireworks();
     this.reset();
     this.active = true;
     this.start.copy(star);
@@ -160,12 +181,12 @@ export class TreeFinale {
     this.light.value = smooth(this.time.value, -.04, 1.96);
     this.group.visible = this.time.value > -.08;
     this.sparks.visible = !this.reduced;
-    this.fireworks.group.visible = !this.reduced;
+    if (this.fireworks) this.fireworks.group.visible = !this.reduced;
     return previous < 0 && this.time.value >= 0;
   }
 
   faceCamera(cameraPos: THREE.Vector3) {
-    this.fireworks.faceCamera(cameraPos);
+    this.fireworks?.faceCamera(cameraPos);
   }
 
   sample(target: THREE.Vector3) {
@@ -175,10 +196,14 @@ export class TreeFinale {
   }
 
   dispose() {
+    if (this.fireworksTimer !== null) {
+      window.clearTimeout(this.fireworksTimer);
+      this.fireworksTimer = null;
+    }
     for (const object of [this.sparks, this.aura]) {
       object.geometry.dispose();
       object.material.dispose();
     }
-    this.fireworks.dispose();
+    this.fireworks?.dispose();
   }
 }

@@ -37,7 +37,7 @@ export const App: React.FC = () => {
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [journeyCreatorOpen, setJourneyCreatorOpen] = useState(false);
-  const [ready, setReady] = useState(true);
+  const [ready, setReady] = useState(false);
 
   const [telemetry, setTelemetry] = useState<EngineTelemetry>({
     u: 0.008,
@@ -93,32 +93,40 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Mount Three.js Dream Architecture World Engine
+  // Mount Three.js Dream Architecture World Engine after first paint so loading veil renders immediately
   useEffect(() => {
-    if (!ready || !canvasHostRef.current) return;
+    if (!canvasHostRef.current) return;
+    let disposed = false;
+    let engine: WinterWonderlandEngine | null = null;
 
-    const engine = new WinterWonderlandEngine(
-      canvasHostRef.current,
-      wishes,
-      sharedWish?.id ?? null,
-      {
-        onTelemetry: (next) => setTelemetry(next),
-        onSelectWish: (wish, sourceLabel) => {
-          setSelectedWish({ wish, sourceLabel });
-        },
+    const rafId = requestAnimationFrame(() => {
+      if (disposed || !canvasHostRef.current) return;
+      engine = new WinterWonderlandEngine(
+        canvasHostRef.current,
+        wishes,
+        sharedWish?.id ?? null,
+        {
+          onTelemetry: (next) => setTelemetry(next),
+          onSelectWish: (wish, sourceLabel) => {
+            setSelectedWish({ wish, sourceLabel });
+          },
+        }
+      );
+      engineRef.current = engine;
+      if (activeJourney) {
+        engine.setJourneyCards(activeJourney.cards);
       }
-    );
-    engineRef.current = engine;
-    if (activeJourney) {
-      engine.setJourneyCards(activeJourney.cards);
-    }
+      setReady(true);
+    });
 
     return () => {
-      engine.dispose();
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      engine?.dispose();
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, []);
 
   // Wallpaper / Hide HUD keyboard shortcut `H`
   useEffect(() => {
